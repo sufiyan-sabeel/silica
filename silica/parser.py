@@ -532,6 +532,32 @@ class Parser:
         self.expect_op(">", "unbalanced type arguments")
         return "%s<%s>" % (name, ", ".join(arguments))
 
+    def _parse_refinement_predicate(self):
+        """Consume contextual `where <predicate>` tokens without reserving `where`."""
+        parts = []
+        paren_depth = 0
+        while self.cur.kind not in ("eof", "newline"):
+            tok = self.cur
+            if paren_depth == 0 and tok.kind == "op" and tok.value in ("=", ",", ")", "{", "->"):
+                break
+            if tok.kind == "op" and tok.value == "(":
+                paren_depth += 1
+            elif tok.kind == "op" and tok.value == ")":
+                if paren_depth == 0:
+                    break
+                paren_depth -= 1
+            if tok.kind == "string":
+                parts.append(repr(tok.value))
+            else:
+                parts.append(str(tok.value))
+            self.advance()
+        if not parts:
+            self.error("expected predicate expression after 'where'")
+        # Clean spacing around punctuation like len ( x ) -> len(x)
+        text = " ".join(parts)
+        text = text.replace("( ", "(").replace(" )", ")").replace(" ,", ",")
+        return text
+
     def parse_type(self):
         first = self._parse_single_type()
         if self.cur.kind == "op" and self.cur.value == "|":
@@ -539,14 +565,21 @@ class Parser:
             while self.cur.kind == "op" and self.cur.value == "|":
                 self.advance()
                 members.append(self._parse_single_type())
-            return " | ".join(members)
-        if self.cur.kind == "op" and self.cur.value == "&":
+            result = " | ".join(members)
+        elif self.cur.kind == "op" and self.cur.value == "&":
             members = [first]
             while self.cur.kind == "op" and self.cur.value == "&":
                 self.advance()
                 members.append(self._parse_single_type())
-            return " & ".join(members)
-        return first
+            result = " & ".join(members)
+        else:
+            result = first
+        # Contextual refinement clause: `Int where x > 0` (does NOT reserve `where`)
+        if self.cur.kind == "ident" and self.cur.value == "where":
+            self.advance()
+            pred = self._parse_refinement_predicate()
+            return "%s where %s" % (result, pred)
+        return result
 
     # -- expressions ---------------------------------------------------------
     def parse_expression(self):

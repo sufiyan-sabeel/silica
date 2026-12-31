@@ -126,10 +126,17 @@ def cmd_x(_args):
         "  silica effects <file.sc>      inferred effect & capability report\n"
         "  silica derive <file.sc>       inspectable codegen (eq, debug, json, cli, http)\n"
         "  silica cache [info|clear]     SHA-256 incremental compilation cache\n"
+        "  silica lsp                    JSON-RPC 2.0 Language Server over stdio\n"
         "  Modules: types_x, ownership, effects, concurrency, comptime, testing_x, cache\n"
     )
     return 0
 
+
+
+
+def cmd_lsp(_args):
+    from .lsp import SilicaLSPServer
+    return SilicaLSPServer().serve_forever()
 
 COMMANDS_X = {
     "ownership": cmd_ownership,
@@ -137,6 +144,7 @@ COMMANDS_X = {
     "derive": cmd_derive,
     "cache": cmd_cache,
     "x": cmd_x,
+    "lsp": cmd_lsp,
 }
 
-__all__ = ["COMMANDS_X", "cmd_ownership", "cmd_effects", "cmd_derive", "cmd_cache", "cmd_x"]
+__all__ = ["COMMANDS_X", "cmd_ownership", "cmd_effects", "cmd_derive", "cmd_cache", "cmd_x", "cmd_lsp"]

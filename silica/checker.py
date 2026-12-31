@@ -328,6 +328,10 @@ class Checker:
 
     def check_type_name(self, type_name, node, what="type", suffix=""):
         """Validate a type expression: known names, arity, and type arguments."""
+        if " where " in type_name:
+            base_part = type_name.split(" where ", 1)[0].strip()
+            self.check_type_name(base_part, node, what=what, suffix=suffix)
+            return
         if " | " in type_name:
             for member in type_name.split(" | "):
                 self.check_type_name(member.strip(), node, what=what, suffix=suffix)
@@ -808,8 +812,23 @@ class Checker:
         elif not self.compatible(actual, declared):
             self.error("cannot initialise %s with a value of type %s" % (declared, actual),
                        stmt.init, hint=self.conversion_hint(actual, declared))
+        if declared is not None and " where " in declared:
+            self._check_refinement_literal(declared, stmt.init)
         info = VarInfo(stmt.name, declared, stmt.is_const, stmt.line, stmt.col)
         self.declare(info, stmt)
+
+    def _check_refinement_literal(self, declared, expr):
+        from .comptime import eval_const
+        from .optimizer import UNKNOWN
+        from .types_x import check_refinement_value, parse_type_x
+        val = eval_const(expr)
+        if val is UNKNOWN:
+            return
+        ref = parse_type_x(declared)
+        check_refinement_value(
+            val[0], ref, filename=self.filename,
+            line=getattr(expr, "line", 0), col=getattr(expr, "col", 0),
+        )
 
     def check_assign(self, stmt):
         if stmt.name == "self":
@@ -969,6 +988,8 @@ class Checker:
 
     def unary_type(self, expr):
         t = self.expr_type(expr.operand)
+        if ' where ' in t:
+            t = t.split(' where ', 1)[0].strip()
         if expr.op == "non":
             if t not in ("Bool", ANY):
                 self.error("'non' expects Bool, found %s" % t, expr)
@@ -981,6 +1002,10 @@ class Checker:
         op = expr.op
         lt = self.expr_type(expr.left)
         rt = self.expr_type(expr.right)
+        if ' where ' in lt:
+            lt = lt.split(' where ', 1)[0].strip()
+        if ' where ' in rt:
+            rt = rt.split(' where ', 1)[0].strip()
 
         # A type parameter can only be operated on when its constraint allows it.
         parameter = None
@@ -1422,7 +1447,13 @@ class Checker:
             return True
         if actual == "Int" and expected == "Float":
             return True
-        if " | " in expected or " | " in actual or " & " in expected or " where " in expected:
+        if " where " in actual:
+            actual_base = actual.split(" where ", 1)[0].strip()
+            return self.compatible(actual_base, expected)
+        if " where " in expected:
+            expected_base = expected.split(" where ", 1)[0].strip()
+            return self.compatible(actual, expected_base)
+        if " | " in expected or " | " in actual or " & " in expected:
             from .types_x import is_subtype_x
             if is_subtype_x(actual, expected):
                 return True

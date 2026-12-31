@@ -308,9 +308,33 @@ class OwnershipAnalyzer:
             self.tracker.pop_scope()
         elif isinstance(node, ast.IfStmt):
             self._expr(node.cond)
+            # Snapshot outer binding states for conservative branch merging
+            snap = {
+                k: (v.state, v.moved_to, v.moved_line)
+                for scope in self.tracker.scopes
+                for k, v in scope.items()
+            }
             self._block(node.then_block)
+            then_snap = {
+                k: (v.state, v.moved_to, v.moved_line)
+                for scope in self.tracker.scopes
+                for k, v in scope.items()
+                if k in snap
+            }
             if node.else_block is not None:
+                # Restore pre-branch state before checking else branch
+                for scope in self.tracker.scopes:
+                    for k, v in scope.items():
+                        if k in snap:
+                            v.state, v.moved_to, v.moved_line = snap[k]
                 self._block(node.else_block)
+            # Conservatively merge: if moved/dropped in EITHER branch, mark moved/dropped
+            for scope in self.tracker.scopes:
+                for k, v in scope.items():
+                    if k in then_snap:
+                        ts, tm, tl = then_snap[k]
+                        if ts in (MOVED, DROPPED) and v.state == OWNED:
+                            v.state, v.moved_to, v.moved_line = ts, tm, tl
         elif isinstance(node, ast.WhileStmt):
             self._expr(node.cond)
             self._block(node.body)

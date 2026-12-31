@@ -513,5 +513,6 @@ Silica X adds optional, 100% backward-compatible systems-language capabilities w
 - **Structured concurrency (`silica.concurrency`)** — `TaskScope`, `parallel`, `race`, `with_timeout`, `Channel`, and `DeterministicScheduler`.
 - **Compile-time eval & derives (`silica.comptime`, `silica derive`)** — constant evaluation and inspectable Silica codegen for `eq`, `debug`, `json`, `cli`, and `http`.
 - **Modern testing (`silica.testing_x`)** — property-based testing with deterministic shrinking & replay, fixtures, and benchmarks.
+- **Language Server (`silica lsp`)** — zero-dependency JSON-RPC 2.0 LSP over stdio (diagnostics, symbols, completion, hover).
 - **Overview (`silica x`)** — prints the Silica X feature summary and available subcommands.
 - **Incremental cache (`silica.cache`, `silica cache`)** — SHA-256 content-addressed `.sbc` cache in `~/.cache/silica`.

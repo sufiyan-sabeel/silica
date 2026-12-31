@@ -109,6 +109,12 @@ def render(node):
 
 def base(text):
     """The base name of a type expression: ``"List<Int>"`` -> ``"List"``."""
+    if isinstance(text, str) and " where " in text:
+        text = text.split(" where ", 1)[0].strip()
+    if isinstance(text, str) and " | " in text:
+        return text
+    if isinstance(text, str) and " & " in text:
+        return text
     return parse(text)[0]
 
 
