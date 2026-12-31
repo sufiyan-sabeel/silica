@@ -28,7 +28,7 @@
 set -eu
 
 REPO="sufiyan-sabeel/silica"
-VERSION="${SILICA_VERSION:-0.10.1}"
+VERSION="${SILICA_VERSION:-0.11.0}"
 DIST_NAME="silica_lang"
 
 say() { printf '%s\n' "$*"; }

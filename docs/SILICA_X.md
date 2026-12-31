@@ -1,6 +1,6 @@
 # Silica X — Advanced Systems Evolution
 
-**Silica X** is an additive, 100% backward-compatible evolution of Silica (`0.10.1`), inspired by concepts from the Blood programming language without replacing Silica's syntax, keywords, runtime semantics, bytecode format, or least-privilege capability model.
+**Silica X** is an additive, 100% backward-compatible evolution of Silica (`0.11.0`), inspired by concepts from the Blood programming language without replacing Silica's syntax, keywords, runtime semantics, bytecode format, or least-privilege capability model.
 
 > **Compatibility guarantee:** Every existing Silica keyword (`sprint`, `dit`, `oui`, `nein`, `und`, `ou`, `non`, `si`, `sino`, `tant`, `per`, `sfn`, `ret`, `use`, `let`, `const`, `struct`, `class`, `private`, `static`, `fin`, `halt`, `break`, `continue`), operator rule, `i64` wrapping rule, truncation-toward-zero division rule, and default-deny capability rule is preserved unchanged.
 

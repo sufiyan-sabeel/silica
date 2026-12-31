@@ -86,7 +86,7 @@ class SilicaLSPServer:
                     "completionProvider": {"triggerCharacters": [".", ":"]},
                     "hoverProvider": True,
                 },
-                "serverInfo": {"name": "silica-lsp", "version": "0.10.1-x"},
+                "serverInfo": {"name": "silica-lsp", "version": "0.11.0-x"},
             }))
         elif method == "initialized":
             pass
