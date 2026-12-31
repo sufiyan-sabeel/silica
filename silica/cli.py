@@ -802,6 +802,10 @@ COMMANDS = {
     "ide": cmd_ide,
 }
 
+# Silica X additive subcommands (ownership, effects, derive, cache, x).
+from .cli_x import COMMANDS_X as _COMMANDS_X
+COMMANDS.update(_COMMANDS_X)
+
 PLANNED = {
     "new": "project scaffolding (Milestone E)",
     "add": "dependency management (Milestone E)",

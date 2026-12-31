@@ -502,3 +502,16 @@ Each release ships a wheel, an sdist and `SHA256SUMS.txt`. See
 ## License
 
 MIT. Copyright (c) 2026 Umaiz Sufiyan. See [`LICENSE`](LICENSE).
+
+## Silica X (Blood-Inspired Additive Evolution)
+
+Silica X adds optional, 100% backward-compatible systems-language capabilities without breaking existing `.sc` syntax, semantics, bytecode format, or default-deny capabilities. See [`docs/SILICA_X.md`](docs/SILICA_X.md) for the full guide.
+
+- **Advanced types (`silica.types_x`)** — union (`Int | String`), intersection (`Numeric & Orderable`), refinement (`Int where x > 0`), extended constraints, and exhaustiveness checks.
+- **Opt-in ownership (`silica ownership`)** — static move, borrow aliasing, const, and double-drop checks with zero runtime overhead.
+- **Typed effects & mocks (`silica.effects`, `silica effects`)** — effect inference mapped to `CapabilitySet`, plus `MemoryFs`, `FixedClock`, `SeededRandom`, and `CaptureConsole`.
+- **Structured concurrency (`silica.concurrency`)** — `TaskScope`, `parallel`, `race`, `with_timeout`, `Channel`, and `DeterministicScheduler`.
+- **Compile-time eval & derives (`silica.comptime`, `silica derive`)** — constant evaluation and inspectable Silica codegen for `eq`, `debug`, `json`, `cli`, and `http`.
+- **Modern testing (`silica.testing_x`)** — property-based testing with deterministic shrinking & replay, fixtures, and benchmarks.
+- **Overview (`silica x`)** — prints the Silica X feature summary and available subcommands.
+- **Incremental cache (`silica.cache`, `silica cache`)** — SHA-256 content-addressed `.sbc` cache in `~/.cache/silica`.
