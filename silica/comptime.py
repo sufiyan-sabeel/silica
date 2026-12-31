@@ -280,6 +280,17 @@ def generate_derives(program, kinds: List[str]) -> str:
     return "\n".join(blocks)
 
 
+
+
+def validate_derived_code(code: str, filename: str = "<derived>", context_source: str = ""):
+    """Parse generated Silica X derive code through the real Silica lexer & parser."""
+    from .lexer import tokenize
+    from .parser import parse
+    combined = (context_source.rstrip() + "\n\n" + code) if context_source else code
+    tokens, _comments = tokenize(combined, filename)
+    return parse(tokens, filename)
+
+
 __all__ = [
     "eval_const",
     "collect_const_env",
@@ -291,4 +302,5 @@ __all__ = [
     "derive_http_binding",
     "DERIVE_GENERATORS",
     "generate_derives",
+    "validate_derived_code",
 ]

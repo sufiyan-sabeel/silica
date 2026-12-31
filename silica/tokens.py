@@ -47,7 +47,7 @@ BUILTIN_TYPES = {"Int", "Float", "Bool", "String", "Unit", "List", "Map", "Any"}
 
 # Multi-character operators must be tested before single-character ones.
 OPERATORS_2 = ["==", "!=", "<=", ">=", "->"]
-OPERATORS_1 = list("+-*/%=<>(){}[],:.;")
+OPERATORS_1 = list("+-*/%=<>(){}[],:.;|&")
 
 TOKEN_KINDS = ("int", "float", "string", "ident", "kw", "op", "newline", "eof")
 

@@ -328,6 +328,21 @@ class Checker:
 
     def check_type_name(self, type_name, node, what="type", suffix=""):
         """Validate a type expression: known names, arity, and type arguments."""
+        if " | " in type_name:
+            for member in type_name.split(" | "):
+                self.check_type_name(member.strip(), node, what=what, suffix=suffix)
+            return
+        if " & " in type_name:
+            from .types_x import EXTENDED_KINDS
+            for member in type_name.split(" & "):
+                m = member.strip()
+                if m in EXTENDED_KINDS:
+                    continue
+                self.check_type_name(m, node, what=what, suffix=suffix)
+            return
+        from .types_x import EXTENDED_KINDS
+        if type_name in EXTENDED_KINDS and type_name != "Any":
+            return
         try:
             base, arguments = T.parse(type_name)
         except T.TypeError_ as exc:
@@ -1407,6 +1422,13 @@ class Checker:
             return True
         if actual == "Int" and expected == "Float":
             return True
+        if " | " in expected or " | " in actual or " & " in expected or " where " in expected:
+            from .types_x import is_subtype_x
+            if is_subtype_x(actual, expected):
+                return True
+            if " | " in expected:
+                return any(self.compatible(actual, m.strip()) for m in expected.split(" | "))
+            return False
         # Parameterised types: same base, and the arguments must match. A bare
         # container on either side (an unannotated literal, or existing code that
         # says just `List`) stays compatible with any parameterisation.

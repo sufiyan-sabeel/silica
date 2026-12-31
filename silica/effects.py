@@ -290,11 +290,76 @@ def provide(fs=None, clock=None, rng=None, console=None):
         _SERVICE_STACK.pop()
 
 
+
+
+def _extract_direct_calls(node, out):
+    if isinstance(node, ast.Call):
+        if isinstance(node.callee, ast.Ident):
+            out.add(node.callee.name)
+        for arg in node.args:
+            _extract_direct_calls(arg, out)
+        for _, arg, _, _ in node.named:
+            _extract_direct_calls(arg, out)
+        return
+    for attr in ("body", "then_block", "else_block", "expr", "value",
+                 "init", "cond", "left", "right", "operand", "iterable"):
+        child = getattr(node, attr, None)
+        if isinstance(child, ast.Node):
+            _extract_direct_calls(child, out)
+    for attr in ("stmts", "args", "items"):
+        children = getattr(node, attr, None)
+        if isinstance(children, list):
+            for child in children:
+                if isinstance(child, ast.Node):
+                    _extract_direct_calls(child, out)
+
+
+def infer_effects_transitive(program) -> Dict[str, EffectSet]:
+    """Compute transitive Silica X effects across the program's call graph.
+
+    If `main()` calls `load()` which calls `fs.read_text()`, then `main`
+    inherits `FsRead` and its required capability `fs.read`.
+    """
+    direct = infer_effects(program)
+    call_graph: Dict[str, Set[str]] = {}
+    top_calls: Set[str] = set()
+    for stmt in getattr(program, "stmts", ()):
+        if isinstance(stmt, ast.FuncDecl):
+            callees: Set[str] = set()
+            _extract_direct_calls(stmt.body, callees)
+            call_graph[stmt.name] = callees
+        else:
+            _extract_direct_calls(stmt, top_calls)
+    if top_calls:
+        call_graph["<top-level>"] = top_calls
+
+    closure: Dict[str, Set[str]] = {
+        name: set(eff.effects) for name, eff in direct.items()
+    }
+    for name in call_graph:
+        closure.setdefault(name, set())
+
+    changed = True
+    while changed:
+        changed = False
+        for caller, callees in call_graph.items():
+            cur = closure.setdefault(caller, set())
+            before = len(cur)
+            for callee in callees:
+                if callee in closure:
+                    cur.update(closure[callee])
+            if len(cur) != before:
+                changed = True
+
+    return {name: EffectSet(frozenset(effs)) for name, effs in closure.items()}
+
+
 __all__ = [
     "EFFECT_CAPABILITY_MAP",
     "MODULE_EFFECTS",
     "EffectSet",
     "infer_effects",
+    "infer_effects_transitive",
     "MemoryFs",
     "FixedClock",
     "LiveClock",

@@ -10,6 +10,9 @@ Controlled via `SILICA_CACHE_DIR` env var (defaults to `~/.cache/silica`).
 import hashlib
 import os
 import shutil
+import sys
+import threading
+import uuid
 from typing import Optional
 
 from .bytecode import FORMAT_MAJOR, FORMAT_MINOR, deserialize, serialize, verify_chunk
@@ -27,14 +30,26 @@ def default_cache_dir() -> str:
     return os.path.join(os.path.expanduser("~"), ".cache", "silica")
 
 
-def compute_key(source: str, filename: str = "<source>", extra: str = "") -> str:
-    """Compute a deterministic cache key for source + compiler/format version."""
+def compute_key(source: str, filename: str = "<source>", extra: str = "",
+                deps: Optional[dict] = None) -> str:
+    """Compute a deterministic cache key for source + versions + dependencies."""
+    from . import __version__ as silica_version
     h = hashlib.sha256()
     h.update(CACHE_VERSION.encode("utf-8"))
+    h.update(b"\0")
+    h.update(silica_version.encode("utf-8"))
+    h.update(b"\0")
+    h.update(("%d.%d" % sys.version_info[:2]).encode("utf-8"))
     h.update(b"\0")
     h.update(("%d.%d" % (FORMAT_MAJOR, FORMAT_MINOR)).encode("utf-8"))
     h.update(b"\0")
     h.update(extra.encode("utf-8"))
+    if deps:
+        for dep_name in sorted(deps):
+            h.update(b"\0")
+            h.update(str(dep_name).encode("utf-8"))
+            h.update(b"=")
+            h.update(str(deps[dep_name]).encode("utf-8"))
     h.update(b"\0")
     h.update(source.encode("utf-8"))
     return h.hexdigest()
@@ -77,7 +92,7 @@ class CompilationCache:
         data = serialize(chunk)
         path = self._entry_path(key)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp.%d" % os.getpid()
+        tmp = "%s.tmp.%d.%d.%s" % (path, os.getpid(), threading.get_ident(), uuid.uuid4().hex)
         with open(tmp, "wb") as handle:
             handle.write(data)
         os.replace(tmp, path)

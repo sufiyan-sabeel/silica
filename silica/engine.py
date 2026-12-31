@@ -59,15 +59,42 @@ def compile_ast(program, filename="<source>", require_main=True,
 
 
 def compile_source(source, filename="<source>", require_main=True,
-                   pre_globals=None, pre_index=None, entry_name="main"):
+                   pre_globals=None, pre_index=None, entry_name="main",
+                   use_cache=False, enforce_ownership=False,
+                   enforce_effects=None):
+    cache = None
+    key = None
+    if use_cache and pre_globals is None and pre_index is None:
+        from .cache import CompilationCache, compute_key
+        cache = CompilationCache()
+        key = compute_key(
+            source, filename,
+            extra="main=%d:entry=%s:own=%d" % (int(require_main), entry_name, int(enforce_ownership)),
+        )
+        cached_chunk = cache.get(key)
+        if cached_chunk is not None:
+            return CompileResult(cached_chunk, None, [], None)
     try:
         tokens, comments = tokenize(source, filename)
         program = parse(tokens, filename)
+        if enforce_ownership:
+            from .ownership import check_ownership
+            issues = check_ownership(program, filename=filename)
+            if issues:
+                raise issues[0]
+        if enforce_effects is not None:
+            from .effects import infer_effects_transitive
+            inferred = infer_effects_transitive(program)
+            target = inferred.get(entry_name) or inferred.get("<top-level>")
+            if target is not None:
+                target.verify_against(enforce_effects, context=filename)
         result = compile_ast(program, filename, require_main, pre_globals,
                              pre_index, entry_name)
     except RecursionError:
         raise _too_deep(filename)
     result.comments = comments
+    if cache is not None and key is not None:
+        cache.put(key, result.chunk)
     return result
 
 

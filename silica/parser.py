@@ -504,12 +504,14 @@ class Parser:
         self.expect_op(">", "unbalanced type parameter list")
         return params
 
-    def parse_type(self):
+    def _parse_single_type(self):
         tok = self.cur
         if tok.kind != "ident":
             self.error("expected a type name but found %s" % tok.describe())
+        from .types_x import EXTENDED_KINDS
         in_scope = (tok.value in BUILTIN_TYPES or tok.value in self.struct_names
-                    or tok.value in self.active_type_params())
+                    or tok.value in self.active_type_params()
+                    or tok.value in EXTENDED_KINDS)
         if not in_scope:
             self.error("unknown type '%s'" % tok.value, tok,
                        hint="available types: %s"
@@ -529,6 +531,22 @@ class Parser:
             arguments.append(self.parse_type())
         self.expect_op(">", "unbalanced type arguments")
         return "%s<%s>" % (name, ", ".join(arguments))
+
+    def parse_type(self):
+        first = self._parse_single_type()
+        if self.cur.kind == "op" and self.cur.value == "|":
+            members = [first]
+            while self.cur.kind == "op" and self.cur.value == "|":
+                self.advance()
+                members.append(self._parse_single_type())
+            return " | ".join(members)
+        if self.cur.kind == "op" and self.cur.value == "&":
+            members = [first]
+            while self.cur.kind == "op" and self.cur.value == "&":
+                self.advance()
+                members.append(self._parse_single_type())
+            return " & ".join(members)
+        return first
 
     # -- expressions ---------------------------------------------------------
     def parse_expression(self):

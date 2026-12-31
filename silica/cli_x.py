@@ -12,7 +12,7 @@ import sys
 
 from .cache import CompilationCache
 from .comptime import DERIVE_GENERATORS, generate_derives
-from .effects import infer_effects
+from .effects import infer_effects_transitive as infer_effects
 from .engine import read_source_file
 from .errors import SilicaError
 from .lexer import tokenize
